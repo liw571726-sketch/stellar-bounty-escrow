@@ -1,0 +1,4 @@
+node_modules/
+target/
+*.testnet-keys.json
+.stellar-bounty-testnet.json

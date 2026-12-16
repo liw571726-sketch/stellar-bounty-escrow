@@ -1,0 +1,19 @@
+{
+  "name": "bounty-escrow-agent",
+  "version": "1.0.0",
+  "description": "AI bounty escrow on Stellar: poster locks XLM, agent delivers with on-chain hash, approval releases payment",
+  "main": "index.js",
+  "scripts": {
+    "demo": "node demo.mjs",
+    "contract-flow": "node scripts/contract-flow.mjs",
+    "ui": "node ui/server.mjs",
+    "test": "cargo test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "type": "module"
+}

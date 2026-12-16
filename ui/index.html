@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BountyEscrow Agent — Stellar Hacks: Full Orbit</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;background:#0b1020;color:#e8ecf8}
+  h1{font-size:1.5rem} .sub{color:#9aa7c7}
+  .card{background:#151c33;border:1px solid #26315a;border-radius:12px;padding:1rem 1.2rem;margin:1rem 0}
+  .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+  input,textarea{background:#0b1020;color:#e8ecf8;border:1px solid #26315a;border-radius:8px;padding:.5rem}
+  button{background:#5b8cff;color:#fff;border:0;border-radius:8px;padding:.55rem 1rem;cursor:pointer}
+  button.ghost{background:#26315a} button.danger{background:#c0392b}
+  .badge{padding:.15rem .55rem;border-radius:99px;background:#26315a;font-size:.8rem}
+  .Released{background:#14532d}.Refunded{background:#5b21b6}.Submitted{background:#854d0e}
+  code{word-break:break-all;color:#a5c4ff} .bal{font-size:1.05rem}
+  a{color:#a5c4ff}
+</style>
+</head>
+<body>
+<h1>🤖 BountyEscrow Agent</h1>
+<p class="sub">Poster locks XLM in escrow for an AI agent. Agent delivers with an
+on-chain SHA-256 proof. Poster approves → agent gets paid. Reject / deadline →
+poster refunded. Stellar testnet demo — zero real money.</p>
+
+<div class="card bal" id="balances">loading…</div>
+
+<div class="card">
+  <h3>1 · Poster: create bounty</h3>
+  <div class="row">
+    <label>Amount (XLM) <input id="amount" type="number" value="25" min="1"></label>
+    <label>Deadline (minutes) <input id="minutes" type="number" value="60" min="1"></label>
+    <button onclick="act('create',{amount:+amount.value,minutes:+minutes.value})">Lock in escrow</button>
+  </div>
+</div>
+
+<div id="bounties"></div>
+
+<div class="card">
+  <h3>Verified on Stellar testnet</h3>
+  <p>Day-1 claimable-balance flow (2026-12-15): lock
+  <code>706f5296…ca9</code> · deliver <code>c51bf6cc…248</code> · claim
+  <code>29ddf1b5…254</code> — agent ended at 10,024.99998 XLM.</p>
+  <p>Soroban contract <code>contracts/bounty-escrow</code>: 5/5 unit tests pass,
+  wasm built (7,967 bytes). On-chain contract run:
+  <code>node scripts/contract-flow.mjs</code>.</p>
+  <p class="sub">This page mirrors the contract state machine locally for the
+  approval UX; funds move on-chain via the scripts above.</p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+async function act(name,body){
+  const r=await fetch('/api/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(!d.ok) alert(d.error);
+  render(d.ok?d:await (await fetch('/api/state')).json());
+}
+function render(s){
+  $('balances').innerHTML=`Poster <b>${s.balances.poster}</b> XLM · Escrow <b>${s.balances.escrow}</b> XLM · Agent <b>${s.balances.agent}</b> XLM`;
+  $('bounties').innerHTML=s.bounties.map(b=>`
+   <div class="card">
+     <div class="row"><b>Bounty #${b.id}</b><span class="badge ${b.status}">${b.status}</span>
+     <span>${b.amount} XLM</span><span class="sub">deadline ${new Date(b.deadline*1000).toLocaleTimeString()}</span></div>
+     ${b.deliverableHash?`<p>Deliverable SHA-256: <code>${b.deliverableHash}</code></p><p class="sub">“${b.report}”</p>`:''}
+     ${b.status==='Open'?`<div class="row"><input id="rep${b.id}" size="42" value="Stellar DEX long-tail anomaly scan: 3 pools flagged">
+       <button onclick="act('submit',{id:${b.id},report:document.getElementById('rep${b.id}').value})">Agent: submit deliverable</button>
+       <button class="danger" onclick="act('reject',{id:${b.id}})">Poster: cancel & refund</button>
+       <button class="ghost" onclick="act('refund_expired',{id:${b.id}})">Refund if expired</button></div>`:''}
+     ${b.status==='Submitted'?`<div class="row">
+       <button onclick="act('approve',{id:${b.id}})">Poster: approve & pay agent</button>
+       <button class="danger" onclick="act('reject',{id:${b.id}})">Poster: reject & refund</button></div>`:''}
+   </div>`).join('')||'<p class="sub">No bounties yet — create one above.</p>';
+}
+fetch('/api/state').then(r=>r.json()).then(render);
+</script>
+</body>
+</html>
